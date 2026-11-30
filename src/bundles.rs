@@ -14,7 +14,10 @@ use bevy::picking::hover::Hovered;
 use bevy::prelude::*;
 use bevy::ui_widgets::Activate;
 
-use crate::{ButtonTheme, ButtonVariant, InteractionPalette, ProgressBar, ProgressBarFill, RoundedCorners, TextTheme};
+use crate::{
+    ButtonTheme, ButtonVariant, InteractionPalette, ProgressBar, ProgressBarFill, RoundedCorners,
+    TextTheme,
+};
 
 /// What a feathers button looks like (the imperative counterpart of `FeathersButtonProps`).
 #[derive(Debug, Clone, Default)]
@@ -26,7 +29,10 @@ pub struct ButtonProps {
 /// A feathers button, as the 0.20 `FeathersButton` scene builds it: `overrides` are added
 /// on top, `caption` spawns the label. The font is Bevy's default (the scene loads
 /// feathers' own by path, which needs an asset server).
-pub fn feathers_button_fn<B: Bundle, C: bevy::ecs::spawn::SpawnableList<ChildOf> + Send + Sync + 'static>(
+pub fn feathers_button_fn<
+    B: Bundle,
+    C: bevy::ecs::spawn::SpawnableList<ChildOf> + Send + Sync + 'static,
+>(
     props: ButtonProps,
     overrides: B,
     caption: C,
@@ -158,11 +164,7 @@ pub fn label(text: impl Into<String>, theme: &TextTheme) -> impl Bundle {
 
 /// A themed button with text and an action defined as an [`Observer`].
 /// Uses the default button node layout (large, rounded, centered).
-pub fn themed_button<M, I>(
-    text: impl Into<String>,
-    action: I,
-    theme: &ButtonTheme,
-) -> impl Bundle
+pub fn themed_button<M, I>(text: impl Into<String>, action: I, theme: &ButtonTheme) -> impl Bundle
 where
     I: IntoEntityObserver<M> + Sync,
 {

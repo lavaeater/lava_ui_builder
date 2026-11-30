@@ -25,8 +25,8 @@ use bevy::text::{EditableText, Justify, LineBreak, TextCursorStyle, TextLayout};
 use bevy::ui::{Checked, Selected};
 use bevy::ui_widgets::{
     Activate, Button as WidgetsButton, Checkbox, RadioButton, RadioGroup, Slider, SliderRange,
-    SliderStep, SliderThumb, SliderValue, TextInput, TrackClick, ValueChange,
-    checkbox_self_update, radio_self_update, slider_self_update,
+    SliderStep, SliderThumb, SliderValue, TextInput, TrackClick, ValueChange, checkbox_self_update,
+    radio_self_update, slider_self_update,
 };
 
 use crate::scenes::{focusable, label, list_item};
@@ -149,7 +149,10 @@ pub fn slider(min: f32, max: f32, value: f32) -> impl Scene {
 fn sync_sliders(
     sliders: Query<
         (Entity, &SliderValue, &SliderRange, &Hovered),
-        (With<LavaSlider>, Or<(Changed<SliderValue>, Changed<Hovered>, Added<LavaSlider>)>),
+        (
+            With<LavaSlider>,
+            Or<(Changed<SliderValue>, Changed<Hovered>, Added<LavaSlider>)>,
+        ),
     >,
     children: Query<&Children>,
     mut fills: Query<&mut Node, (With<SliderFillBar>, Without<SliderThumb>)>,
@@ -295,7 +298,10 @@ pub fn toggle(text: impl Into<String>, is_on: bool) -> impl Scene {
 fn sync_checks(
     checks: Query<(Entity, &CheckStyle, Has<Checked>)>,
     children: Query<&Children>,
-    mut frames: Query<(&mut Node, &mut ThemedBackground), (With<CheckFrame>, Without<CheckMarkPart>)>,
+    mut frames: Query<
+        (&mut Node, &mut ThemedBackground),
+        (With<CheckFrame>, Without<CheckMarkPart>),
+    >,
     mut marks: Query<&mut Visibility, With<CheckMarkPart>>,
 ) {
     for (entity, style, checked) in &checks {
@@ -646,7 +652,10 @@ fn select_on_activate(
     mut commands: Commands,
 ) {
     let target = activate.entity;
-    let Some(select_entity) = parents.iter_ancestors(target).find(|e| selects.contains(*e)) else {
+    let Some(select_entity) = parents
+        .iter_ancestors(target)
+        .find(|e| selects.contains(*e))
+    else {
         return;
     };
     let Ok(mut select) = selects.get_mut(select_entity) else {
@@ -689,7 +698,10 @@ fn close_selects_on_outside_press(
 
 /// Show or hide each dropdown's popup, keep its caption and selected row current, and
 /// move focus into the list when it opens (and back to the button when it closes).
-#[expect(clippy::too_many_arguments, reason = "a system; one query per part of the widget")]
+#[expect(
+    clippy::too_many_arguments,
+    reason = "a system; one query per part of the widget"
+)]
 fn sync_selects(
     mut selects: Query<(Entity, &mut Select), Changed<Select>>,
     children: Query<&Children>,
@@ -746,9 +758,9 @@ fn sync_selects(
         // Only steer focus that is already inside this dropdown (or nowhere): opening a
         // list with the mouse should not yank focus from elsewhere.
         if let (true, Some(target), Some(focus)) = (toggled, focus_target, focus.as_mut()) {
-            let inside = focus.get().is_none_or(|f| {
-                f == entity || children.iter_descendants(entity).any(|d| d == f)
-            });
+            let inside = focus
+                .get()
+                .is_none_or(|f| f == entity || children.iter_descendants(entity).any(|d| d == f));
             if inside {
                 focus.set(target, bevy::input_focus::FocusCause::Navigated);
             }

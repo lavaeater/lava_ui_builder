@@ -4,9 +4,9 @@ use crate::{
 };
 use bevy::ecs::observer::IntoEntityObserver;
 use bevy::ecs::system::IntoObserverSystem;
-use bevy::picking::cursor::EntityCursor;
 use bevy::feathers::font_styles::InheritableFont;
 use bevy::input_focus::tab_navigation::TabIndex;
+use bevy::picking::cursor::EntityCursor;
 use bevy::picking::hover::Hovered;
 use bevy::prelude::*;
 use bevy::text::{Justify, LineBreak, TextLayout};
@@ -824,10 +824,7 @@ impl<'w, 's> UIBuilder<'w, 's> {
     }
 
     /// A 16×16 red delete button ("x"). Standard for list-row removal.
-    pub fn delete_button<M>(
-        &mut self,
-        handler: impl IntoObserverSystem<Activate, M>,
-    ) -> &mut Self {
+    pub fn delete_button<M>(&mut self, handler: impl IntoObserverSystem<Activate, M>) -> &mut Self {
         self.with_child(|c| {
             c.size_px(16.0, 16.0)
                 .display_flex()

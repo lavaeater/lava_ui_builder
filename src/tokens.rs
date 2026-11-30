@@ -215,12 +215,7 @@ impl Variant {
     }
 
     /// The colours to paint given the entity's state markers.
-    pub const fn resolve(
-        self,
-        theme: &LavaTheme,
-        selected: bool,
-        disabled: bool,
-    ) -> ButtonColors {
+    pub const fn resolve(self, theme: &LavaTheme, selected: bool, disabled: bool) -> ButtonColors {
         if disabled {
             theme.button.disabled
         } else if selected {
@@ -281,8 +276,16 @@ pub fn apply_theme_tokens(
         ),
         Without<ThemedPalette>,
     >,
-    mut variant_texts: Query<(&ChildOf, &mut TextColor), (With<VariantText>, Without<ThemedTextColor>)>,
-    variant_owners: Query<(&Variant, Has<Checked>, Has<Selected>, Has<InteractionDisabled>)>,
+    mut variant_texts: Query<
+        (&ChildOf, &mut TextColor),
+        (With<VariantText>, Without<ThemedTextColor>),
+    >,
+    variant_owners: Query<(
+        &Variant,
+        Has<Checked>,
+        Has<Selected>,
+        Has<InteractionDisabled>,
+    )>,
     parents: Query<&ChildOf>,
 ) {
     let Some(theme) = theme else {

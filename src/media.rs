@@ -6,10 +6,10 @@
 //! button would paint as its background. One frame image serves every variant and every
 //! theme.
 
+use bevy::picking::hover::Hovered;
 use bevy::prelude::*;
 use bevy::ui::widget::NodeImageMode;
 use bevy::ui_widgets::Button as WidgetsButton;
-use bevy::picking::hover::Hovered;
 
 use crate::scenes::focusable;
 use crate::{FontToken, ThemedFont, Variant, VariantText};

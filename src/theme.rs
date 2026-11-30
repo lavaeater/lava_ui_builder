@@ -421,7 +421,9 @@ impl LavaTheme {
             Color::from(WHITE)
         };
         let mut theme = Self::default();
-        theme.button.set_primary(ButtonColors::from_base(accent, on_accent));
+        theme
+            .button
+            .set_primary(ButtonColors::from_base(accent, on_accent));
         theme.button.selected = ButtonColors::from_base(accent.lighter(0.12), on_accent);
         theme.button.border_color = accent.darker(0.15);
         theme.surface.accent = accent.lighter(0.10);

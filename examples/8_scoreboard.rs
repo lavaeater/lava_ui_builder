@@ -109,7 +109,13 @@ fn players(mut commands: Commands) {
         ("Sargon", 4, 10, 6),
     ];
     for (avatar, (name, kills, deaths, assists)) in roster.into_iter().enumerate() {
-        commands.spawn(Player { name, avatar, kills, deaths, assists });
+        commands.spawn(Player {
+            name,
+            avatar,
+            kills,
+            deaths,
+            assists,
+        });
     }
 }
 

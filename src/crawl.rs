@@ -933,7 +933,10 @@ mod tests {
             ..CrawlSpec::default()
         };
         let mut p = CrawlProgress::default();
-        assert!(!p.tick(5.0, &spec, false), "no end known yet: keeps rolling");
+        assert!(
+            !p.tick(5.0, &spec, false),
+            "no end known yet: keeps rolling"
+        );
         assert!(p.closing.is_none());
         p.scroll_end = Some(600.0);
         p.tick(1.0, &spec, false);
@@ -976,7 +979,10 @@ mod tests {
         };
         p.tick(1.0, &spec, false);
         assert_eq!(p.reached, Some(0));
-        assert_eq!(p.scroll, 60.0, "held at the next line until the host has looked");
+        assert_eq!(
+            p.scroll, 60.0,
+            "held at the next line until the host has looked"
+        );
         p.tick(0.0, &spec, false);
         assert_eq!(p.reached, Some(1));
         p.tick(0.01, &spec, false);

@@ -217,7 +217,7 @@ fn a_collapsible_resolves_its_name_references_to_the_section_entity() {
 #[test]
 fn a_collapsed_section_hides_its_content_and_shows_the_collapsed_arrow() {
     let mut app = test_app();
-    let section = spawn(&mut app, scenes::collapsible("Details", true, bsn_list! {  }));
+    let section = spawn(&mut app, scenes::collapsible("Details", true, bsn_list! {}));
 
     let world = app.world();
     let children = world.get::<Children>(section).unwrap();

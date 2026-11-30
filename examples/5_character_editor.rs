@@ -46,7 +46,10 @@ fn main() {
     App::new()
         .add_plugins((DefaultPlugins, LavaUiPlugin))
         .insert_resource(LavaTheme::default())
-        .insert_resource(Look { colour: 6, ..default() })
+        .insert_resource(Look {
+            colour: 6,
+            ..default()
+        })
         .bind_resource::<Look>()
         .add_systems(Startup, (stage, editor.spawn()))
         .add_systems(Update, rebuild_character)
@@ -121,7 +124,11 @@ fn rebuild_character(
             Transform::from_translation(at),
         ));
     };
-    spawn(Capsule3d::new(0.45, 0.9).into(), body, Vec3::new(0.0, 0.9, 0.0));
+    spawn(
+        Capsule3d::new(0.45, 0.9).into(),
+        body,
+        Vec3::new(0.0, 0.9, 0.0),
+    );
     let head = Vec3::new(0.0, 2.0, 0.0);
     if look.head == 1 {
         spawn(Cuboid::from_length(0.62).into(), skin, head);

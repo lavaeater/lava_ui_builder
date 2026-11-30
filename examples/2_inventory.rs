@@ -63,7 +63,11 @@ fn scene() -> impl SceneList {
 }
 
 /// One cell. Every cell accepts drops; only full ones can be picked up.
-fn slot(col: i16, row: i16, item: Option<(&'static str, &'static str, u32, i16, i16)>) -> impl Scene {
+fn slot(
+    col: i16,
+    row: i16,
+    item: Option<(&'static str, &'static str, u32, i16, i16)>,
+) -> impl Scene {
     let item_parts = item.map(|(name, _, _, _, _)| {
         bsn! { @scenes::draggable() @scenes::tooltip(name) }
     });
@@ -95,7 +99,11 @@ fn slot(col: i16, row: i16, item: Option<(&'static str, &'static str, u32, i16, 
 
 /// The item picture with its stack count in the bottom-right corner.
 fn item_icon(icon: &'static str, count: u32) -> impl Scene {
-    let count = if count > 1 { count.to_string() } else { String::new() };
+    let count = if count > 1 {
+        count.to_string()
+    } else {
+        String::new()
+    };
     bsn! {
         @scenes::icon(icon, SLOT - 18.0)
         Node { justify_content: JustifyContent::FlexEnd, align_items: AlignItems::FlexEnd }

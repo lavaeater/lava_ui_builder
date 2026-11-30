@@ -77,17 +77,22 @@ fn spawn_character(
     let character = commands
         .spawn((
             Character,
-            Health { current: 10, max: 10 },
+            Health {
+                current: 10,
+                max: 10,
+            },
             Drain(Timer::from_seconds(1.0, TimerMode::Repeating)),
             Mesh3d(meshes.add(Sphere::new(0.5))),
             MeshMaterial3d(materials.add(Color::srgb(0.85, 0.35, 0.30))),
             Transform::from_xyz(0.0, 0.5, 0.0),
         ))
         .id();
-    commands.spawn_scene(nameplate(character)).insert(WorldFollower {
-        target: character,
-        offset: Vec2::new(-PLATE_WIDTH / 2.0, -120.0),
-    });
+    commands
+        .spawn_scene(nameplate(character))
+        .insert(WorldFollower {
+            target: character,
+            offset: Vec2::new(-PLATE_WIDTH / 2.0, -120.0),
+        });
 }
 
 fn drain_health(
@@ -113,22 +118,39 @@ fn move_character(
     let axis = |neg: [KeyCode; 2], pos: [KeyCode; 2]| {
         f32::from(u8::from(keys.any_pressed(pos))) - f32::from(u8::from(keys.any_pressed(neg)))
     };
-    let x = axis([KeyCode::KeyA, KeyCode::ArrowLeft], [KeyCode::KeyD, KeyCode::ArrowRight]);
-    let z = axis([KeyCode::KeyW, KeyCode::ArrowUp], [KeyCode::KeyS, KeyCode::ArrowDown]);
+    let x = axis(
+        [KeyCode::KeyA, KeyCode::ArrowLeft],
+        [KeyCode::KeyD, KeyCode::ArrowRight],
+    );
+    let z = axis(
+        [KeyCode::KeyW, KeyCode::ArrowUp],
+        [KeyCode::KeyS, KeyCode::ArrowDown],
+    );
     let step = Vec3::new(x, 0.0, z).normalize_or_zero() * SPEED * time.delta_secs();
     for mut transform in &mut characters {
         transform.translation += step;
     }
 }
 
-fn toggle_theme(keys: Res<ButtonInput<KeyCode>>, mut theme: ResMut<LavaTheme>, mut light: Local<bool>) {
+fn toggle_theme(
+    keys: Res<ButtonInput<KeyCode>>,
+    mut theme: ResMut<LavaTheme>,
+    mut light: Local<bool>,
+) {
     if keys.just_pressed(KeyCode::KeyT) {
         *light = !*light;
-        *theme = if *light { LavaTheme::light() } else { LavaTheme::dark() };
+        *theme = if *light {
+            LavaTheme::light()
+        } else {
+            LavaTheme::dark()
+        };
     }
 }
 
-fn no_character_and_space(keys: Res<ButtonInput<KeyCode>>, characters: Query<(), With<Character>>) -> bool {
+fn no_character_and_space(
+    keys: Res<ButtonInput<KeyCode>>,
+    characters: Query<(), With<Character>>,
+) -> bool {
     keys.just_pressed(KeyCode::Space) && characters.is_empty()
 }
 
@@ -142,7 +164,10 @@ fn world(
         Transform::from_xyz(0.0, 9.0, 11.0).looking_at(Vec3::ZERO, Vec3::Y),
     ));
     commands.spawn((
-        DirectionalLight { shadow_maps_enabled: true, ..default() },
+        DirectionalLight {
+            shadow_maps_enabled: true,
+            ..default()
+        },
         Transform::from_xyz(4.0, 8.0, 4.0).looking_at(Vec3::ZERO, Vec3::Y),
     ));
     commands.spawn((

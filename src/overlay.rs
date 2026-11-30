@@ -18,7 +18,10 @@ use bevy::ui_widgets::Activate;
 use bevy::window::PrimaryWindow;
 
 use crate::scenes::{backdrop, button, caption, card, header, row};
-use crate::{ColorToken, FontToken, ThemedBackground, ThemedBorderColor, ThemedFont, ThemedTextColor, Variant};
+use crate::{
+    ColorToken, FontToken, ThemedBackground, ThemedBorderColor, ThemedFont, ThemedTextColor,
+    Variant,
+};
 
 /// Tooltips, toasts and dialogs. Added by [`crate::LavaUiPlugin`].
 pub struct OverlayPlugin;
@@ -78,9 +81,18 @@ fn tooltip_box() -> impl Scene {
 }
 
 /// Where the tooltip should be, in UI (logical, pre-`UiScale`) pixels, and what it says.
-#[expect(clippy::too_many_arguments, reason = "a system; each parameter is one input")]
+#[expect(
+    clippy::too_many_arguments,
+    reason = "a system; each parameter is one input"
+)]
 fn show_tooltip(
-    tips: Query<(Entity, &Tooltip, &Hovered, &ComputedNode, &UiGlobalTransform)>,
+    tips: Query<(
+        Entity,
+        &Tooltip,
+        &Hovered,
+        &ComputedNode,
+        &UiGlobalTransform,
+    )>,
     focus: Option<Res<InputFocus>>,
     focus_visible: Option<Res<InputFocusVisible>>,
     windows: Query<&Window, With<PrimaryWindow>>,
@@ -104,7 +116,8 @@ fn show_tooltip(
         .or_else(|| {
             let (_, tip, _, node, transform) = tips.get(focused?).ok()?;
             let to_ui = node.inverse_scale_factor();
-            let bottom_left = transform.translation - node.size() / 2.0 + Vec2::new(0.0, node.size().y);
+            let bottom_left =
+                transform.translation - node.size() / 2.0 + Vec2::new(0.0, node.size().y);
             Some((tip.0.clone(), bottom_left * to_ui + Vec2::new(0.0, 8.0)))
         });
 
@@ -346,7 +359,10 @@ fn answer_dialog(
 }
 
 /// Cancel the most recently spawned dialog. Returns whether there was one.
-pub(crate) fn cancel_top_dialog(dialogs: &Query<Entity, With<Dialog>>, commands: &mut Commands) -> bool {
+pub(crate) fn cancel_top_dialog(
+    dialogs: &Query<Entity, With<Dialog>>,
+    commands: &mut Commands,
+) -> bool {
     let Some(dialog) = dialogs.iter().max() else {
         return false;
     };

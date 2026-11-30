@@ -15,8 +15,8 @@ use bevy::window::WindowResized;
 
 pub mod bind;
 mod builder;
-mod button_builder;
 pub mod bundles;
+mod button_builder;
 pub mod components;
 pub mod controls;
 pub mod crawl;
@@ -31,9 +31,9 @@ pub mod systems;
 pub mod theme;
 pub mod tokens;
 
+pub use bind::BindAppExt;
 pub use bundles::*;
 pub use components::*;
-pub use bind::BindAppExt;
 pub use drag::{Draggable, DropTarget, Dropped};
 pub use focus::{NavigateBack, UiNavigation};
 pub use overlay::{DialogResult, Toast, ToastKind, Tooltip};

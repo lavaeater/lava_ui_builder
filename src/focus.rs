@@ -129,10 +129,16 @@ fn tab_navigation(
         return;
     }
     let shift = keys.is_some_and(|k| k.any_pressed([KeyCode::ShiftLeft, KeyCode::ShiftRight]));
-    let action = if shift { NavAction::Previous } else { NavAction::Next };
+    let action = if shift {
+        NavAction::Previous
+    } else {
+        NavAction::Next
+    };
     // Focus outside any group (a widget the app spawned on its own) still moves on.
-    let (Ok(next) | Err(TabNavigationError::NoTabGroupForCurrentFocus { new_focus: next, .. })) =
-        nav.navigate(&focus, action)
+    let (Ok(next)
+    | Err(TabNavigationError::NoTabGroupForCurrentFocus {
+        new_focus: next, ..
+    })) = nav.navigate(&focus, action)
     else {
         return;
     };
@@ -233,7 +239,10 @@ struct FocusedKind {
 }
 
 #[expect(clippy::type_complexity, reason = "Bevy query tuples")]
-#[expect(clippy::too_many_arguments, reason = "a system; each parameter is one input source")]
+#[expect(
+    clippy::too_many_arguments,
+    reason = "a system; each parameter is one input source"
+)]
 fn navigate(
     settings: Res<UiNavigation>,
     keys: Option<Res<ButtonInput<KeyCode>>>,
@@ -251,7 +260,12 @@ fn navigate(
         Option<&ChildOf>,
     )>,
     candidates: Query<
-        (Entity, &ComputedNode, &UiGlobalTransform, &InheritedVisibility),
+        (
+            Entity,
+            &ComputedNode,
+            &UiGlobalTransform,
+            &InheritedVisibility,
+        ),
         With<AutoDirectionalNavigation>,
     >,
     mut selects: Query<&mut Select>,
@@ -355,7 +369,12 @@ fn navigate(
 /// The top-left-most visible focusable widget: where focus starts when there is none.
 fn first_candidate(
     candidates: &Query<
-        (Entity, &ComputedNode, &UiGlobalTransform, &InheritedVisibility),
+        (
+            Entity,
+            &ComputedNode,
+            &UiGlobalTransform,
+            &InheritedVisibility,
+        ),
         With<AutoDirectionalNavigation>,
     >,
 ) -> Option<Entity> {
@@ -454,7 +473,12 @@ fn scroll_focus_into_view(
     focus: Option<Res<InputFocus>>,
     nodes: Query<(&ComputedNode, &UiGlobalTransform)>,
     parents: Query<&ChildOf>,
-    mut scrollers: Query<(&mut ScrollPosition, &ComputedNode, &UiGlobalTransform, &Node)>,
+    mut scrollers: Query<(
+        &mut ScrollPosition,
+        &ComputedNode,
+        &UiGlobalTransform,
+        &Node,
+    )>,
 ) {
     let Some(focus) = focus.filter(DetectChanges::is_changed) else {
         return;
@@ -477,7 +501,10 @@ fn scroll_focus_into_view(
     };
     // Both rectangles in physical pixels; ScrollPosition is in logical ones.
     let half = node.size().y / 2.0;
-    let (top, bottom) = (transform.translation.y - half, transform.translation.y + half);
+    let (top, bottom) = (
+        transform.translation.y - half,
+        transform.translation.y + half,
+    );
     let view_half = scroller_node.size().y / 2.0;
     let (view_top, view_bottom) = (
         scroller_transform.translation.y - view_half,

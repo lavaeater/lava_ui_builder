@@ -75,7 +75,10 @@ fn submit(_: On<Activate>, report: Res<Report>, mut commands: Commands) {
     } else {
         let kind = KINDS.get(report.kind).copied().unwrap_or("?");
         let lines = report.description.lines().count();
-        Toast::success(format!("Sent [{kind}] \"{}\" ({lines} lines).", report.title.trim()))
+        Toast::success(format!(
+            "Sent [{kind}] \"{}\" ({lines} lines).",
+            report.title.trim()
+        ))
     };
     commands.trigger(toast);
 }

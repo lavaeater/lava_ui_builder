@@ -256,7 +256,10 @@ impl BindAppExt for App {
         if !first_registration::<C>(self) {
             return self;
         }
-        self.add_systems(Update, (sync_component_text::<C>, sync_component_meter::<C>))
+        self.add_systems(
+            Update,
+            (sync_component_text::<C>, sync_component_meter::<C>),
+        )
     }
 }
 
@@ -392,7 +395,9 @@ fn sync_resource_choice<R: Resource>(
             }
         } else if let Some(children) = children {
             // A `choice`: its direct children are the options.
-            for (option, option_index, checked) in children.iter().filter_map(|c| options.get(c).ok()) {
+            for (option, option_index, checked) in
+                children.iter().filter_map(|c| options.get(c).ok())
+            {
                 let wanted = option_index.0 == index;
                 if wanted && !checked {
                     commands.entity(option).insert(Checked);

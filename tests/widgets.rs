@@ -69,10 +69,7 @@ fn caption_color(app: &App, button: Entity) -> Color {
 #[test]
 fn a_patched_variant_changes_the_palette_and_the_caption() {
     let mut app = test_app();
-    let button = spawn(
-        &mut app,
-        bsn! { @scenes::button("Quit") Variant::Danger },
-    );
+    let button = spawn(&mut app, bsn! { @scenes::button("Quit") Variant::Danger });
     let danger = LavaTheme::default().button.danger;
     assert_eq!(palette(&app, button).none, danger.bg);
     assert_eq!(palette(&app, button).hovered, danger.hovered);
@@ -92,7 +89,9 @@ fn state_markers_override_the_variant_and_removing_them_restores_it() {
     assert_eq!(palette(&app, button).none, theme.button.selected.bg);
     assert_eq!(caption_color(&app, button), theme.button.selected.text);
 
-    app.world_mut().entity_mut(button).insert(InteractionDisabled);
+    app.world_mut()
+        .entity_mut(button)
+        .insert(InteractionDisabled);
     app.update();
     assert_eq!(
         palette(&app, button).none,
@@ -153,7 +152,10 @@ fn from_accent_drives_the_primary_button_and_the_fills() {
     assert_eq!(theme.button.bg, accent);
     assert_eq!(theme.controls.fill, accent);
     assert_eq!(theme.meter.fill, accent);
-    assert_ne!(theme.button.bg_hovered, accent, "hover is derived, not equal");
+    assert_ne!(
+        theme.button.bg_hovered, accent,
+        "hover is derived, not equal"
+    );
 }
 
 #[test]
