@@ -171,4 +171,6 @@ first `Update` (see the `Added` check in `8_scoreboard.rs`).
   fades them), not tokens; `CrawlProgress` is the unit-tested timing core. Voice:
   `CrawlSpec::voice` is a clip path per line; the crawl plays no audio but writes
   `CrawlLineReached` per line, and the host's `CrawlQueue::set_voice_busy` holds the next
-  voiced scroll line at the reading point (or a typewriter auto-turn) while a clip speaks
+  voiced scroll line at the reading point (or a typewriter auto-turn) while a clip speaks.
+  Choices: `CrawlSpec::choices` under a typewriter's last page, `MoveCrawlChoice` moves
+  the highlight, `AdvanceCrawl` picks, `CrawlChose` reports it

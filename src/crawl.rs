@@ -25,6 +25,12 @@
 //! line up, and a typewriter page does not turn by itself, so text and voice stay together
 //! whatever the screen size or speed. A host that never sets it gets no waiting.
 //!
+//! **Choices.** A typewriter crawl may end on [`CrawlSpec::choices`]: once its last page
+//! is typed, the options show under it, the host moves the highlight with
+//! [`MoveCrawlChoice`], and [`AdvanceCrawl`] picks one, which is reported as
+//! [`CrawlChose`] (with the option's `sets`, for the host to act on) as the crawl closes.
+//! A scroll ignores them.
+//!
 //! Crawls run on `Time<Real>`, so a host that pauses `Time<Virtual>` while a crawl is up
 //! (see [`CrawlSpec::modal`]) still sees it play. Colours and the font come from
 //! [`LavaTheme`]'s text theme (title = header colour, body = label colour), read every
@@ -76,6 +82,18 @@ impl Default for CrawlStyle {
     }
 }
 
+/// An option offered on a typewriter crawl's last page.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+pub struct CrawlChoice {
+    /// What the option says.
+    pub text: String,
+    /// What picking it means to the host (a story fact to set, say), handed back in
+    /// [`CrawlChose`].
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub sets: String,
+}
+
 /// One crawl. Every field has a default, so a data file only lists what it needs.
 #[derive(Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
@@ -111,6 +129,10 @@ pub struct CrawlSpec {
     /// = none for that line; missing at the end = none. See the module docs.
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Vec::is_empty"))]
     pub voice: Vec<String>,
+    /// Typewriter: options shown under the last page, one of which must be picked to close
+    /// the crawl (see the module docs). The last page then never turns by itself.
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Vec::is_empty"))]
+    pub choices: Vec<CrawlChoice>,
 }
 
 impl Default for CrawlSpec {
@@ -128,6 +150,7 @@ impl Default for CrawlSpec {
             hint: String::new(),
             modal: true,
             voice: Vec::new(),
+            choices: Vec::new(),
         }
     }
 }
@@ -146,6 +169,13 @@ impl CrawlSpec {
             .filter(|path| !path.is_empty())
     }
 
+    /// Typewriter with choices: page `page` is the one they hang under.
+    fn offers_choices(&self, page: usize) -> bool {
+        self.style == CrawlStyle::Typewriter
+            && !self.choices.is_empty()
+            && page.saturating_add(1) >= self.lines.len()
+    }
+
     fn tilt(&self) -> f32 {
         match self.style {
             CrawlStyle::Scroll { tilt } => tilt.clamp(0.0, MAX_TILT),
@@ -162,6 +192,20 @@ pub struct ShowCrawl(pub CrawlSpec);
 /// page, or cuts a skippable scroll short. Ignored during the fade-in.
 #[derive(Message, Clone, Copy, Debug, Default)]
 pub struct AdvanceCrawl;
+
+/// The host's up / down while a crawl offers choices: moves the highlight by this many
+/// options (negative = up), wrapping round.
+#[derive(Message, Clone, Copy, Debug, Default)]
+pub struct MoveCrawlChoice(pub i32);
+
+/// A crawl's choice was picked: `index` into [`CrawlSpec::choices`], and its `sets`.
+/// Written the frame the crawl starts fading out.
+#[derive(Message, Clone, Debug, PartialEq, Eq)]
+pub struct CrawlChose {
+    pub id: String,
+    pub index: usize,
+    pub sets: String,
+}
 
 /// Drop the crawl on screen and everything queued, without [`CrawlFinished`]. For a host
 /// leaving the screen the crawls belong to.
@@ -266,6 +310,10 @@ pub struct CrawlProgress {
     pub next_line: usize,
     /// The line [`tick`](Self::tick) reached, if any (one per tick at most).
     pub reached: Option<usize>,
+    /// The highlighted choice (see [`CrawlSpec::choices`]).
+    pub highlight: usize,
+    /// The choice picked, once one is.
+    pub chosen: Option<usize>,
 }
 
 impl CrawlProgress {
@@ -286,6 +334,26 @@ impl CrawlProgress {
     /// Characters to show on the current page.
     pub fn visible_chars(&self, spec: &CrawlSpec) -> usize {
         (self.typed as usize).min(spec.page_len(self.page))
+    }
+
+    /// The choices are up: the last page is typed and nothing is picked yet.
+    pub fn choosing(&self, spec: &CrawlSpec) -> bool {
+        spec.offers_choices(self.page)
+            && self.page_complete(spec)
+            && self.closing.is_none()
+            && self.elapsed >= FADE_IN_SECS
+    }
+
+    /// The host's up / down. See [`MoveCrawlChoice`].
+    pub fn move_choice(&mut self, spec: &CrawlSpec, by: i32) {
+        let n = spec.choices.len();
+        if !self.choosing(spec) || n == 0 {
+            return;
+        }
+        let n = i64::try_from(n).unwrap_or(1);
+        let at = i64::try_from(self.highlight).unwrap_or(0);
+        let to = (at + i64::from(by)).rem_euclid(n);
+        self.highlight = usize::try_from(to).unwrap_or(0);
     }
 
     fn close(&mut self, skipped: bool) {
@@ -317,7 +385,10 @@ impl CrawlProgress {
                 }
             }
             CrawlStyle::Typewriter => {
-                if self.page_complete(spec) {
+                if spec.offers_choices(self.page) && self.page_complete(spec) {
+                    self.chosen = Some(self.highlight.min(spec.choices.len().saturating_sub(1)));
+                    self.close(false);
+                } else if self.page_complete(spec) {
                     self.turn_page(spec);
                 } else {
                     self.typed = spec.page_len(self.page) as f32;
@@ -372,7 +443,10 @@ impl CrawlProgress {
                     if !voice_busy {
                         self.page_done_for += dt;
                     }
-                    if spec.auto_advance > 0.0 && self.page_done_for >= spec.auto_advance {
+                    if spec.auto_advance > 0.0
+                        && self.page_done_for >= spec.auto_advance
+                        && !spec.offers_choices(self.page)
+                    {
                         self.turn_page(spec);
                     }
                 } else {
@@ -425,6 +499,8 @@ impl Plugin for CrawlPlugin {
         app.init_resource::<CrawlQueue>()
             .add_message::<ShowCrawl>()
             .add_message::<AdvanceCrawl>()
+            .add_message::<MoveCrawlChoice>()
+            .add_message::<CrawlChose>()
             .add_message::<ClearCrawls>()
             .add_message::<CrawlFinished>()
             .add_message::<CrawlLineReached>()
@@ -470,6 +546,9 @@ struct TypewriterShown;
 struct TypewriterHidden;
 #[derive(Component, Debug)]
 struct TypewriterHint;
+/// One of the choices under the last page, by index.
+#[derive(Component, Debug)]
+struct TypewriterChoice(usize);
 
 fn clear_crawls(
     mut reader: MessageReader<ClearCrawls>,
@@ -595,6 +674,7 @@ fn spawn_typewriter(commands: &mut Commands, spec: &CrawlSpec, theme: &LavaTheme
     let size = spec.font_size;
     let title = spec.title.clone();
     let hint = spec.hint.clone();
+    let choices: Vec<String> = spec.choices.iter().map(|c| c.text.clone()).collect();
     let theme = theme.clone();
     commands
         .spawn(crawl_root(&spec.id))
@@ -651,6 +731,16 @@ fn spawn_typewriter(commands: &mut Commands, spec: &CrawlSpec, theme: &LavaTheme
                             TextColor(Color::NONE),
                         ));
                     });
+                for (index, text) in choices.iter().enumerate() {
+                    panel.spawn((
+                        TypewriterChoice(index),
+                        crawl_text(text, size * 0.85, &theme),
+                        Node {
+                            margin: UiRect::left(px(size)),
+                            ..default()
+                        },
+                    ));
+                }
                 if !hint.is_empty() {
                     panel.spawn((
                         TypewriterHint,
@@ -666,11 +756,14 @@ fn spawn_typewriter(commands: &mut Commands, spec: &CrawlSpec, theme: &LavaTheme
         .id()
 }
 
+#[allow(clippy::too_many_arguments)]
 fn tick_crawl(
     time: Res<Time<Real>>,
     mut advance: MessageReader<AdvanceCrawl>,
+    mut moves: MessageReader<MoveCrawlChoice>,
     mut queue: ResMut<CrawlQueue>,
     mut finished: MessageWriter<CrawlFinished>,
+    mut chose: MessageWriter<CrawlChose>,
     mut reached: MessageWriter<CrawlLineReached>,
     mut commands: Commands,
 ) {
@@ -679,8 +772,22 @@ fn tick_crawl(
     let Some(active) = queue.active.as_mut() else {
         return;
     };
+    for MoveCrawlChoice(by) in moves.read() {
+        active.progress.move_choice(&active.spec, *by);
+    }
+    let was_open = active.progress.closing.is_none();
     for _ in 0..advances {
         active.progress.advance(&active.spec);
+    }
+    if was_open
+        && let Some(index) = active.progress.chosen
+        && let Some(choice) = active.spec.choices.get(index)
+    {
+        chose.write(CrawlChose {
+            id: active.spec.id.clone(),
+            index,
+            sets: choice.sets.clone(),
+        });
     }
     let done = active.progress.tick(time.delta_secs(), &active.spec, busy);
     if let Some(line) = active.progress.reached {
@@ -801,6 +908,14 @@ fn draw_typewriter(
             Without<TypewriterShown>,
         ),
     >,
+    mut choices: Query<
+        (&TypewriterChoice, &mut Text, &mut TextColor),
+        (
+            Without<TypewriterHint>,
+            Without<TypewriterTitle>,
+            Without<TypewriterShown>,
+        ),
+    >,
 ) {
     let Some(active) = queue.active.as_ref() else {
         return;
@@ -843,6 +958,28 @@ fn draw_typewriter(
     };
     for mut color in &mut hints {
         color.0 = with_alpha(theme.text.label_color, blink * fade);
+    }
+
+    // The choices show once the last page is typed (and stay as the crawl fades).
+    let up = spec.offers_choices(progress.page) && progress.page_complete(spec);
+    let picked = progress.chosen.unwrap_or(progress.highlight);
+    for (TypewriterChoice(index), mut text, mut color) in &mut choices {
+        let option = spec.choices.get(*index).map_or("", |c| c.text.as_str());
+        let lit = *index == picked;
+        let wanted = if lit {
+            format!("> {option}")
+        } else {
+            format!("  {option}")
+        };
+        if text.0 != wanted {
+            text.0 = wanted;
+        }
+        let (base, alpha) = if lit {
+            (theme.text.header_color, 1.0)
+        } else {
+            (theme.text.label_color, 0.7)
+        };
+        color.0 = with_alpha(base, if up { alpha * fade } else { 0.0 });
     }
 }
 
@@ -1074,5 +1211,63 @@ mod tests {
         queue.push(CrawlSpec::default());
         assert!(queue.is_busy());
         assert!(queue.is_modal(), "the next in line counts");
+    }
+
+    fn with_choices(lines: &[&str]) -> CrawlSpec {
+        CrawlSpec {
+            choices: vec![
+                CrawlChoice {
+                    text: "Save the dog".into(),
+                    sets: "Campaign.DogSaved".into(),
+                },
+                CrawlChoice {
+                    text: "Run".into(),
+                    sets: "Campaign.Ran".into(),
+                },
+            ],
+            auto_advance: 1.0,
+            ..typewriter(lines)
+        }
+    }
+
+    #[test]
+    fn choices_wait_under_the_last_page_and_advance_picks_the_highlight() {
+        let spec = with_choices(&["ab", "cd"]);
+        let mut p = shown();
+        p.move_choice(&spec, 1);
+        assert_eq!(p.highlight, 0, "no choosing before the last page");
+        p.advance(&spec); // type page 1
+        p.advance(&spec); // turn
+        assert_eq!(p.page, 1);
+        assert!(!p.choosing(&spec), "still typing");
+        p.advance(&spec); // type page 2
+        assert!(p.choosing(&spec));
+        // The last page doesn't turn by itself, however long it waits.
+        for _ in 0..50 {
+            p.tick(0.1, &spec, false);
+        }
+        assert!(p.closing.is_none());
+        p.move_choice(&spec, 1);
+        p.move_choice(&spec, 1);
+        p.move_choice(&spec, -1);
+        assert_eq!(p.highlight, 1);
+        p.move_choice(&spec, 1);
+        assert_eq!(p.highlight, 0, "wraps round");
+        p.move_choice(&spec, -1);
+        p.advance(&spec);
+        assert_eq!(p.chosen, Some(1));
+        assert!(p.closing.is_some() && !p.skipped);
+    }
+
+    #[test]
+    fn a_scroll_ignores_choices() {
+        let spec = CrawlSpec {
+            style: CrawlStyle::Scroll { tilt: 0.0 },
+            ..with_choices(&["a"])
+        };
+        let mut p = shown();
+        p.advance(&spec);
+        assert_eq!(p.chosen, None);
+        assert!(p.skipped);
     }
 }
