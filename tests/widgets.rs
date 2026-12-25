@@ -606,3 +606,68 @@ fn tab_with_nothing_focused_leaves_the_ui_alone() {
         "Tab is the game's until a widget has focus"
     );
 }
+
+#[test]
+fn field_controls_follow_resource_changes_and_write_back() {
+    let mut app = test_app();
+    app.insert_resource(Settings {
+        volume: 0.4,
+        subtitles: true,
+        quality: 1,
+    })
+    .bind_resource::<Settings>();
+    let slider = spawn(
+        &mut app,
+        bsn! { @scenes::bound_slider(0.0, 1.0, field!(Settings.volume)) },
+    );
+    let toggle = spawn(
+        &mut app,
+        scenes::bound_toggle("Subtitles", field!(Settings.subtitles)),
+    );
+    let select = spawn(
+        &mut app,
+        scenes::bound_select(&["Low", "High"], field!(Settings.quality)),
+    );
+    app.update();
+    assert_eq!(app.world().get::<SliderValue>(slider).unwrap().0, 0.4);
+    assert!(app.world().get::<Checked>(toggle).is_some());
+    assert_eq!(app.world().get::<Select>(select).unwrap().index, 1);
+
+    app.world_mut().resource_mut::<Settings>().volume = 0.7;
+    app.world_mut().trigger(ValueChange {
+        source: toggle,
+        value: false,
+        is_final: true,
+    });
+    app.world_mut().trigger(ValueChange {
+        source: select,
+        value: 0_usize,
+        is_final: true,
+    });
+    app.update();
+    assert_eq!(app.world().get::<SliderValue>(slider).unwrap().0, 0.7);
+    let settings = app.world().resource::<Settings>();
+    assert!(!settings.subtitles);
+    assert_eq!(settings.quality, 0);
+}
+
+#[test]
+fn menu_card_places_controls_after_the_heading() {
+    let mut app = test_app();
+    let root = spawn(
+        &mut app,
+        scenes::menu_card(
+            "Audio",
+            bsn_list! { @scenes::label("Volume") -- @scenes::label("Mute") },
+        ),
+    );
+    let world = app.world();
+    let card = world.get::<Children>(root).unwrap()[0];
+    let labels: Vec<_> = world
+        .get::<Children>(card)
+        .unwrap()
+        .iter()
+        .map(|child| world.get::<Text>(child).unwrap().0.as_str())
+        .collect();
+    assert_eq!(labels, ["Audio", "Volume", "Mute"]);
+}

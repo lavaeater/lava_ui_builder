@@ -56,22 +56,13 @@ fn main_menu() -> impl Scene {
 }
 
 fn audio_menu() -> impl Scene {
-    bsn! {
-        @scenes::screen()
-        Children [
-            @scenes::card()
-            Children [
-                @scenes::header("Audio")
-                --
-                @scenes::slider(0.0, 1.0, 0.7) AutoFocus
-                @scenes::bind_slider(|a: &Audio| a.volume, |a, v| a.volume = v)
-                --
-                @scenes::label("") @scenes::bind_text(|a: &Audio| format!("{:.0}%", a.volume * 100.0))
-                --
-                @scenes::button("Back") Variant::Ghost Back
-            ]
-        ]
-    }
+    scenes::menu_card("Audio", bsn_list! {
+        @scenes::bound_slider(0.0, 1.0, field!(Audio.volume)) AutoFocus
+        --
+        @scenes::label("") @scenes::bind_text(|a: &Audio| format!("{:.0}%", a.volume * 100.0))
+        --
+        @scenes::button("Back") Variant::Ghost Back
+    })
 }
 ```
 
@@ -87,6 +78,7 @@ controller (D-pad / stick, A, B), with a focus ring on the focused widget.
 | **Layout** | `screen`, `ui_root`, `backdrop`, `card`, `row`, `column`, `grid`, `table`, `anchored(ScreenAnchor::BottomLeft, ..)`, `scrollable_list`, `Responsive` / `stack_below` / `full_width_below`. |
 | **Text** | `title`, `header`, `label`, `caption`; recolour by patching a token (`ThemedTextColor(ColorToken::Danger)`). |
 | **Controls** | `button`, `slider`, `checkbox`, `toggle`, `choice`, `cycle`, `select`, `text_input`, `text_area`, `meter`, `collapsible`, `list_item`. Each emits Bevy's `ValueChange<T>`. |
+| **Bound controls** | Use `bound_slider`, `bound_toggle` or `bound_select` with `field!(Audio.volume)` and register the resource with `app.bind_resource::<Audio>()`. The first binding update reads the initial value. Use explicit bindings for custom conversions. |
 | **Bindings** | `bind_text`, `bind_meter`, `bind_visible` (resource → widget); `bind_text_to`, `bind_meter_to` (another entity's component → widget); `bind_slider`, `bind_checked`, `bind_choice`, `bind_input` (two-way). |
 | **Screens** | `add_screen`, `go_to`, `Back`, `screen_back`, `NavigateBack`. |
 | **Overlays** | `tooltip`, `Toast::success(..)`, `confirm(..)` dialogs. |

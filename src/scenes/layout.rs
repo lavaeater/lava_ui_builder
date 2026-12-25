@@ -38,6 +38,18 @@ pub fn screen() -> impl Scene {
     }
 }
 
+/// A full-screen menu with a centered card, heading and caller-supplied controls.
+pub fn menu_card(title: &str, contents: impl SceneList) -> impl Scene {
+    let title = title.to_string();
+    bsn! {
+        @screen()
+        Children [
+            @card()
+            Children [ @super::header(title) -- {contents} ]
+        ]
+    }
+}
+
 /// [`ui_root`] over a dimmed backdrop ([`ColorToken::Overlay`]): pause menus, dialogs,
 /// anything shown over a running game. The backdrop blocks clicks to what is under it.
 pub fn backdrop() -> impl Scene {

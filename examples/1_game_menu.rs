@@ -56,20 +56,8 @@ fn main() {
         .run();
 }
 
-/// Every menu screen: a card on a centred root.
-fn menu_card(title: &str, contents: impl SceneList) -> impl Scene {
-    let title = title.to_string();
-    bsn! {
-        @scenes::screen()
-        Children [
-            @scenes::card()
-            Children [ @scenes::header(title) -- {contents} ]
-        ]
-    }
-}
-
 fn main_menu() -> impl Scene {
-    menu_card(
+    scenes::menu_card(
         "My Game",
         bsn_list! {
             @scenes::button("Play") AutoFocus
@@ -94,18 +82,16 @@ fn main_menu() -> impl Scene {
 }
 
 fn audio_menu() -> impl Scene {
-    menu_card(
+    scenes::menu_card(
         "Audio",
         bsn_list! {
             @scenes::caption("Volume")
             --
-            @scenes::slider(0.0, 1.0, 0.7) AutoFocus
-            @scenes::bind_slider(|a: &Audio| a.volume, |a, v| a.volume = v)
+            @scenes::bound_slider(0.0, 1.0, field!(Audio.volume)) AutoFocus
             --
             @scenes::label("") @scenes::bind_text(|a: &Audio| format!("{:.0}%", a.volume * 100.0))
             --
-            @scenes::toggle("Mute", false)
-            @scenes::bind_checked(|a: &Audio| a.muted, |a, on| a.muted = on)
+            @scenes::bound_toggle("Mute", field!(Audio.muted))
             --
             @scenes::button("Back") Variant::Ghost Back
         },
@@ -113,13 +99,12 @@ fn audio_menu() -> impl Scene {
 }
 
 fn graphics_menu() -> impl Scene {
-    menu_card(
+    scenes::menu_card(
         "Graphics",
         bsn_list! {
             @scenes::caption("Quality")
             --
-            @scenes::select(&QUALITIES, 1) @scenes::tooltip("Higher looks better, runs slower")
-            @scenes::bind_choice(|g: &Graphics| g.quality, |g, i| g.quality = i)
+            @scenes::bound_select(&QUALITIES, field!(Graphics.quality)) @scenes::tooltip("Higher looks better, runs slower")
             --
             @scenes::button("Back") Variant::Ghost Back
         },

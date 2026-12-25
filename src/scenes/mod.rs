@@ -40,11 +40,13 @@
 //!   whole component *value* goes in `~{value}`.
 
 mod buttons;
+mod fields;
 mod layout;
 mod meters;
 mod text;
 
 pub use buttons::*;
+pub use fields::*;
 pub use layout::*;
 pub use meters::*;
 pub use text::*;

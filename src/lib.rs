@@ -73,6 +73,7 @@ pub mod prelude {
     pub use crate::bind::BindAppExt;
     pub use crate::controls::{Cycle, OptionIndex, Select};
     pub use crate::drag::Dropped;
+    pub use crate::field;
     pub use crate::focus::{NavigateBack, UiNavigation};
     pub use crate::overlay::{DialogResult, Toast, ToastKind, Tooltip};
     pub use crate::responsive::{NarrowLayout, Responsive};
