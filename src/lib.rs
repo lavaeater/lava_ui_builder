@@ -77,7 +77,7 @@ pub mod prelude {
     pub use crate::focus::{NavigateBack, UiNavigation};
     pub use crate::overlay::{DialogResult, Toast, ToastKind, Tooltip};
     pub use crate::responsive::{NarrowLayout, Responsive};
-    pub use crate::scenes::{self, ScreenAnchor};
+    pub use crate::scenes::{self, ScreenAnchor, menu};
     pub use crate::screens::{Back, GoTo, ScreenAppExt};
     pub use crate::theme::{
         ButtonColors, ButtonTheme, ControlTheme, LavaTheme, MeterTheme, SurfaceTheme, TextTheme,

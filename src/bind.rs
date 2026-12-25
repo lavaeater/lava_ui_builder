@@ -81,6 +81,10 @@ macro_rules! fn_component {
 }
 
 fn_component! {
+    /// Display a normalized field as a whole percentage.
+    BindPercentage<R: Resource> { get: fn(&R) -> f32 = |_| 0.0 }
+}
+fn_component! {
     /// Sets `Text` from resource `R`. See [`bind_text`].
     BindText<R: Resource> { get: fn(&R) -> String = |_| String::new() }
 }
@@ -238,6 +242,7 @@ impl BindAppExt for App {
             Update,
             (
                 sync_resource_text::<R>,
+                sync_percentage::<R>,
                 sync_resource_meter::<R>,
                 sync_resource_visible::<R>,
                 sync_resource_slider::<R>,
@@ -271,6 +276,17 @@ fn first_registration<T: 'static>(app: &mut App) -> bool {
 }
 
 // ── one-way, from a resource ────────────────────────────────────────────────────────
+
+fn sync_percentage<R: Resource>(source: Res<R>, mut q: Query<(Ref<BindPercentage<R>>, &mut Text)>) {
+    for (binding, mut text) in &mut q {
+        if source.is_changed() || binding.is_added() {
+            let value = format!("{:.0}%", (binding.get)(&source) * 100.0);
+            if text.0 != value {
+                text.0 = value;
+            }
+        }
+    }
+}
 
 fn sync_resource_text<R: Resource>(source: Res<R>, mut q: Query<(Ref<BindText<R>>, &mut Text)>) {
     for (binding, mut text) in &mut q {

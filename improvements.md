@@ -4,6 +4,15 @@ Start with the code a game developer would like to write. Use
 `examples/1_game_menu.rs` as the first benchmark. The sketches below describe
 the target experience. Check the README for the current API.
 
+## Implemented in the game menu
+
+[The runnable example](examples/1_game_menu.rs) uses one `menu()` builder for
+both navigation and settings. Finish with `.build()` to get an ordinary scene.
+The first built-in control receives focus. Use `.custom(scene)` for extra rows.
+The percentage slider, toggle and dropdown use `field!` with registered
+resources. The percentage slider also works as a standalone BSN scene.
+The sketches below preserve the original design targets.
+
 ## Target game menu
 
 ```rust

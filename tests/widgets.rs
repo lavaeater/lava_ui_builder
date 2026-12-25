@@ -671,3 +671,144 @@ fn menu_card_places_controls_after_the_heading() {
         .collect();
     assert_eq!(labels, ["Audio", "Volume", "Mute"]);
 }
+
+#[test]
+fn settings_focus_the_slider_and_keep_the_percentage_in_sync() {
+    let mut app = test_app();
+    app.insert_resource(Settings {
+        volume: 0.375,
+        ..default()
+    })
+    .bind_resource::<Settings>();
+    spawn(
+        &mut app,
+        menu("Audio")
+            .percentage("Volume", field!(Settings.volume))
+            .hint("Overall volume")
+            .toggle("Subtitles", field!(Settings.subtitles))
+            .back()
+            .build(),
+    );
+    let slider = app
+        .world_mut()
+        .query_filtered::<Entity, With<AutoFocus>>()
+        .single(app.world())
+        .unwrap();
+    assert_eq!(app.world().get::<SliderValue>(slider).unwrap().0, 0.375);
+    assert_eq!(
+        app.world().get::<Tooltip>(slider).unwrap().0,
+        "Overall volume"
+    );
+    let mut labels = app.world_mut().query::<&Text>();
+    assert!(labels.iter(app.world()).any(|t| t.0 == "38%"));
+    app.world_mut().trigger(ValueChange {
+        source: slider,
+        value: 0.6_f32,
+        is_final: true,
+    });
+    app.update();
+    assert_eq!(app.world().resource::<Settings>().volume, 0.6);
+    assert!(labels.iter(app.world()).any(|t| t.0 == "60%"));
+    app.world_mut().resource_mut::<Settings>().volume = 1.0;
+    app.update();
+    assert!(labels.iter(app.world()).any(|t| t.0 == "100%"));
+}
+
+#[test]
+fn menu_confirmation_only_runs_the_action_on_acceptance() {
+    let mut app = test_app();
+    app.add_plugins(OverlayPlugin).init_resource::<Answer>();
+    spawn(
+        &mut app,
+        menu("Game")
+            .confirm("Quit", "Lose progress?", |commands| {
+                commands.insert_resource(Answer(Some(true)));
+            })
+            .build(),
+    );
+    let quit = app
+        .world_mut()
+        .query_filtered::<Entity, With<AutoFocus>>()
+        .single(app.world())
+        .unwrap();
+    for confirmed in [false, true] {
+        app.world_mut().trigger(Activate { entity: quit });
+        app.update();
+        let entity = app
+            .world_mut()
+            .query::<(Entity, &lava_ui_builder::overlay::DialogAnswer)>()
+            .iter(app.world())
+            .find(|(_, answer)| answer.0 == confirmed)
+            .unwrap()
+            .0;
+        app.world_mut().trigger(Activate { entity });
+        app.update();
+        assert_eq!(
+            app.world().resource::<Answer>().0,
+            confirmed.then_some(true)
+        );
+    }
+}
+
+#[test]
+fn menu_navigation_restores_settings_from_the_resource_on_reentry() {
+    let mut app = test_app();
+    app.add_plugins((
+        StatesPlugin,
+        bevy::input::InputPlugin,
+        bevy::input_focus::InputFocusPlugin,
+        lava_ui_builder::focus::FocusPlugin,
+    ))
+    .init_resource::<Settings>()
+    .bind_resource::<Settings>()
+    .init_state::<Menu>()
+    .add_screen(Menu::Main, || {
+        menu("Game").navigate("Audio", Menu::Audio).build()
+    })
+    .add_screen(Menu::Audio, || {
+        menu("Audio")
+            .select("Quality", &["Low", "High"], field!(Settings.quality))
+            .hint("Output quality")
+            .back()
+            .build()
+    })
+    .screen_back(Menu::Audio, Menu::Main);
+    app.finish();
+    app.update();
+
+    fn activate<T: Component>(app: &mut App) {
+        let entity = app
+            .world_mut()
+            .query_filtered::<Entity, With<T>>()
+            .single(app.world())
+            .unwrap();
+        app.world_mut().trigger(Activate { entity });
+        app.update();
+        app.update();
+    }
+    activate::<GoTo<Menu>>(&mut app);
+    let select = app
+        .world_mut()
+        .query_filtered::<Entity, With<Select>>()
+        .single(app.world())
+        .unwrap();
+    assert_eq!(
+        app.world().get::<Tooltip>(select).unwrap().0,
+        "Output quality"
+    );
+    app.world_mut().trigger(ValueChange {
+        source: select,
+        value: 1_usize,
+        is_final: true,
+    });
+    app.update();
+    activate::<Back>(&mut app);
+    assert!(app.world().get_entity(select).is_err());
+    activate::<GoTo<Menu>>(&mut app);
+    let current = app
+        .world_mut()
+        .query::<&Select>()
+        .single(app.world())
+        .unwrap();
+    assert_eq!(current.index, 1);
+}

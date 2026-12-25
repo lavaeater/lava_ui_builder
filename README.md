@@ -37,37 +37,31 @@ fn main() {
 }
 
 fn main_menu() -> impl Scene {
-    bsn! {
-        @scenes::screen()
-        Children [
-            @scenes::card()
-            Children [
-                @scenes::title("My Game")
-                --
-                @scenes::button("Play") AutoFocus on(|_: On<Activate>| info!("play!"))
-                --
-                @scenes::button("Audio") Variant::Secondary @scenes::go_to(Menu::Audio)
-                --
-                @scenes::button("Quit") Variant::Danger
-                on(|_: On<Activate>, mut exit: MessageWriter<AppExit>| { exit.write(AppExit::Success); })
-            ]
-        ]
-    }
+    menu("My Game")
+        .action("Play", |_: On<Activate>| info!("play!"))
+        .navigate("Audio", Menu::Audio)
+        .confirm("Quit", "Unsaved progress will be lost.", |commands| {
+            commands.write_message(AppExit::Success);
+        })
+        .build()
 }
 
 fn audio_menu() -> impl Scene {
-    scenes::menu_card("Audio", bsn_list! {
-        @scenes::bound_slider(0.0, 1.0, field!(Audio.volume)) AutoFocus
-        --
-        @scenes::label("") @scenes::bind_text(|a: &Audio| format!("{:.0}%", a.volume * 100.0))
-        --
-        @scenes::button("Back") Variant::Ghost Back
-    })
+    menu("Audio")
+        .percentage("Volume", field!(Audio.volume))
+        .back()
+        .build()
 }
 ```
 
-That menu works with the mouse, the keyboard (Tab, arrows, Enter, Escape) and a
-controller (D-pad / stick, A, B), with a focus ring on the focused widget.
+The first built-in control gets initial focus. Use Tab, arrows and Enter on a
+keyboard or the D-pad and A on a controller. Escape, gamepad B and the Back
+button use the destination registered with `screen_back`.
+
+Use `.custom(scene)` to insert a BSN row and `.hint("...")` to attach a tooltip
+to the preceding built-in control. For a custom layout, place
+`@scenes::percentage_slider("Volume", field!(Audio.volume))` inside a BSN
+children list. It expects a normalized `f32` from 0 to 1 and displays 0% to 100%.
 
 ### What is in the box
 

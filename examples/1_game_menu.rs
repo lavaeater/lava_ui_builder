@@ -57,56 +57,30 @@ fn main() {
 }
 
 fn main_menu() -> impl Scene {
-    scenes::menu_card(
-        "My Game",
-        bsn_list! {
-            @scenes::button("Play") AutoFocus
-            on(|_: On<Activate>, mut commands: Commands| commands.trigger(Toast::info("Starting...")))
-            --
-            @scenes::button("Audio") Variant::Secondary @scenes::go_to(Menu::Audio)
-            --
-            @scenes::button("Graphics") Variant::Secondary @scenes::go_to(Menu::Graphics)
-            --
-            @scenes::button("Quit") Variant::Danger
-            on(|_: On<Activate>, mut commands: Commands| {
-                commands
-                    .spawn_scene(scenes::confirm("Quit?", "Unsaved progress will be lost.", "Quit"))
-                    .observe(|answer: On<DialogResult>, mut exit: MessageWriter<AppExit>| {
-                        if answer.confirmed {
-                            exit.write(AppExit::Success);
-                        }
-                    });
-            })
-        },
-    )
+    menu("My Game")
+        .action("Play", |_: On<Activate>, mut commands: Commands| {
+            commands.trigger(Toast::info("Starting..."));
+        })
+        .navigate("Audio", Menu::Audio)
+        .navigate("Graphics", Menu::Graphics)
+        .confirm("Quit", "Unsaved progress will be lost.", |commands| {
+            commands.write_message(AppExit::Success);
+        })
+        .build()
 }
 
 fn audio_menu() -> impl Scene {
-    scenes::menu_card(
-        "Audio",
-        bsn_list! {
-            @scenes::caption("Volume")
-            --
-            @scenes::bound_slider(0.0, 1.0, field!(Audio.volume)) AutoFocus
-            --
-            @scenes::label("") @scenes::bind_text(|a: &Audio| format!("{:.0}%", a.volume * 100.0))
-            --
-            @scenes::bound_toggle("Mute", field!(Audio.muted))
-            --
-            @scenes::button("Back") Variant::Ghost Back
-        },
-    )
+    menu("Audio")
+        .percentage("Volume", field!(Audio.volume))
+        .toggle("Mute", field!(Audio.muted))
+        .back()
+        .build()
 }
 
 fn graphics_menu() -> impl Scene {
-    scenes::menu_card(
-        "Graphics",
-        bsn_list! {
-            @scenes::caption("Quality")
-            --
-            @scenes::bound_select(&QUALITIES, field!(Graphics.quality)) @scenes::tooltip("Higher looks better, runs slower")
-            --
-            @scenes::button("Back") Variant::Ghost Back
-        },
-    )
+    menu("Graphics")
+        .select("Quality", &QUALITIES, field!(Graphics.quality))
+        .hint("Higher looks better, runs slower")
+        .back()
+        .build()
 }

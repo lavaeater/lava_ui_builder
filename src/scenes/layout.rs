@@ -39,8 +39,8 @@ pub fn screen() -> impl Scene {
 }
 
 /// A full-screen menu with a centered card, heading and caller-supplied controls.
-pub fn menu_card(title: &str, contents: impl SceneList) -> impl Scene {
-    let title = title.to_string();
+pub fn menu_card(title: impl Into<String>, contents: impl SceneList) -> impl Scene {
+    let title = title.into();
     bsn! {
         @screen()
         Children [
